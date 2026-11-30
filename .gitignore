@@ -1,0 +1,9 @@
+/dist/
+/fnmvdl
+/downloads/
+.fnmvdl-history.json
+.fnmvdl-history-*.tmp
+.fnmvdl-*.part
+*.fpk
+.DS_Store
+._*

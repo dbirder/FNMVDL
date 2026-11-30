@@ -1,0 +1,1146 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="dark">
+  <title>视频嗅探工作台 · FNMVDL</title>
+  <style>
+    :root {
+      color-scheme: dark;
+      --background: #0a0e18;
+      --panel: #111827;
+      --panel-raised: #182235;
+      --field: #0c1423;
+      --line: #2a394e;
+      --text: #eff4ff;
+      --muted: #a3afc3;
+      --lime: #bef680;
+      --mint: #74ebba;
+      --violet: #bfafff;
+      --pink: #ffa3ae;
+      --ink: #14210e;
+      --radius: 15px;
+      --ease: cubic-bezier(.22, .8, .25, 1);
+      --mono: "SFMono-Regular", "IBM Plex Mono", Consolas, monospace;
+      font: 16px/1.5 "Inter", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", system-ui, sans-serif;
+    }
+    *, *::before, *::after { box-sizing: border-box; }
+    [hidden] { display: none !important; }
+    body {
+      margin: 0;
+      min-width: 0;
+      background: radial-gradient(ellipse at 49% 0%, #151e30 0, var(--background) 54rem);
+      color: var(--text);
+    }
+    button, input, a { -webkit-tap-highlight-color: transparent; }
+    button, input { font: inherit; }
+    button, a { touch-action: manipulation; }
+    button { cursor: pointer; }
+    button:disabled { cursor: default; }
+    a { color: inherit; text-decoration: none; }
+    :focus-visible { outline: 2px solid var(--lime); outline-offset: 4px; }
+    h1, h2, h3, p { margin: 0; }
+    [role="list"] { list-style: none; margin: 0; padding: 0; }
+    .numeric { font-family: var(--mono); font-variant-numeric: tabular-nums; }
+    .muted { color: var(--muted); }
+    .icon {
+      display: block;
+      inline-size: 19px;
+      block-size: 19px;
+      fill: none;
+      stroke: currentColor;
+      stroke-width: 1.65;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+      flex: none;
+    }
+    .skip {
+      position: absolute;
+      left: 14px;
+      top: 12px;
+      z-index: 4;
+      padding: 8px 12px;
+      background: var(--lime);
+      color: var(--ink);
+      border-radius: 6px;
+      transform: translateY(-180%);
+    }
+    .skip:focus { transform: none; }
+    .wrap { width: min(100% - 72px, 1336px); margin-inline: auto; }
+    .topbar { background: #0a101bde; border-bottom: 1px solid #263246; }
+    .topbar .wrap {
+      min-height: 64px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+    .brand, .top-actions, .header-link, .mark, .section-name, .panel-state, .panel-tools {
+      display: flex;
+      align-items: center;
+    }
+    .brand { gap: 12px; }
+    .mark {
+      justify-content: center;
+      inline-size: 35px;
+      block-size: 35px;
+      border-radius: 9px;
+      color: var(--lime);
+      background: #293c2a;
+      border: 1px solid #526c48;
+    }
+    .mark .icon { width: 22px; height: 22px; }
+    .wordmark { font-size: .96rem; font-weight: 800; letter-spacing: .11em; }
+    .brand-name { font-size: .86rem; padding-inline-start: 12px; border-inline-start: 1px solid var(--line); }
+    .top-actions { gap: 20px; }
+    .demo-tag {
+      color: #c1cada;
+      font-size: .75rem;
+      white-space: nowrap;
+      padding: 4px 8px;
+      border: 1px solid #3f4a5e;
+      border-radius: 5px;
+    }
+    .header-link {
+      min-height: 44px;
+      gap: 8px;
+      font-size: .84rem;
+      color: #d5deec;
+      white-space: nowrap;
+      padding-inline: 4px;
+    }
+    .header-link:hover { color: var(--lime); }
+    main { padding: 33px 0 28px; }
+    .intro {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-end;
+      gap: 16px;
+      margin-bottom: 20px;
+    }
+    h1 { font-size: clamp(1.9rem, 3vw, 2.6rem); letter-spacing: -.045em; line-height: 1.15; }
+    .intro p { margin-top: 8px; color: var(--muted); font-size: .91rem; }
+    .flow {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      align-items: center;
+      color: var(--muted);
+      font-size: .78rem;
+      padding-bottom: 4px;
+      white-space: nowrap;
+    }
+    .flow [aria-current="step"] { color: var(--mint); }
+    .flow .icon { width: 12px; height: 12px; }
+    .source-form {
+      display: grid;
+      grid-template-columns: auto minmax(0, 1fr) auto;
+      align-items: center;
+      gap: 12px;
+      padding: 11px 12px 11px 17px;
+      background: #121b2c;
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      margin-bottom: 18px;
+    }
+    .source-form label { color: #e1e8f5; font-size: .84rem; font-weight: 650; padding-inline-end: 5px; }
+    .field {
+      display: flex;
+      align-items: center;
+      padding: 0 12px;
+      gap: 10px;
+      min-width: 0;
+      background: var(--field);
+      border: 1px solid #354763;
+      border-radius: 8px;
+      color: var(--muted);
+    }
+    .field:focus-within { border-color: var(--lime); box-shadow: 0 0 0 2px #bef68024; }
+    .field input { border: 0; outline: none; min-height: 44px; width: 100%; min-width: 0; background: transparent; color: var(--text); font-size: .89rem; }
+    .field input::placeholder { color: #94a4bb; }
+    .field:has([aria-invalid="true"]) { border-color: var(--pink); }
+    .error { grid-column: 2 / -1; color: var(--pink); font-size: .85rem; }
+    .button {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      min-height: 44px;
+      padding: 0 14px;
+      border-radius: 8px;
+      border: 1px solid var(--line);
+      background: var(--panel-raised);
+      color: var(--text);
+      text-align: center;
+      font-size: .84rem;
+      font-weight: 680;
+      white-space: nowrap;
+      transition: background 160ms var(--ease), border-color 160ms var(--ease), box-shadow 160ms var(--ease), transform 100ms var(--ease);
+    }
+    .button:not(:disabled):hover { border-color: #8795ac; background: #202b3f; }
+    .button:not(:disabled):active { transform: translateY(1px); }
+    .button.primary { background: var(--lime); border-color: #d0ff9f; color: var(--ink); box-shadow: 0 4px 18px #b4f47826; }
+    .button.primary:not(:disabled):hover { background: #d2ffab; border-color: #e7ffd5; }
+    .button.secondary { color: var(--lime); background: #263729; border-color: #506746; }
+    .button.secondary:not(:disabled):hover { background: #324a32; border-color: var(--lime); }
+    .button:disabled { color: var(--muted); background: #192236; border-color: var(--line); box-shadow: none; }
+    .button.icon-button { width: 44px; padding: 0; }
+    .button .icon { width: 17px; height: 17px; }
+
+    .workspace { display: grid; grid-template-columns: minmax(0, 1.12fr) minmax(0, 1fr); gap: 16px; }
+    .panel {
+      min-width: 0;
+      background: var(--panel);
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+      box-shadow: 0 12px 36px #05091252;
+    }
+    .panel-head {
+      min-height: 66px;
+      padding: 12px 19px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      border-bottom: 1px solid var(--line);
+    }
+    .section-name { gap: 9px; }
+    .section-name .icon { color: var(--muted); }
+    h2 { font-size: 1rem; font-weight: 720; letter-spacing: -.01em; }
+    .panel-state {
+      gap: 7px;
+      padding: 4px 8px;
+      border: 1px solid #3e574d;
+      border-radius: 6px;
+      background: #172c29;
+      color: #b0ebd2;
+      font-size: .73rem;
+      white-space: nowrap;
+    }
+    .panel-state[data-tone="idle"] { background: var(--field); color: var(--muted); border-color: var(--line); }
+    .status-dot { width: 7px; height: 7px; background: currentColor; border-radius: 50%; }
+    .radar {
+      position: relative;
+      isolation: isolate;
+      display: grid;
+      place-items: center;
+      min-height: 330px;
+      padding: 6px 14px;
+      overflow: hidden;
+      background: radial-gradient(ellipse at 50% 52%, #162f38 0%, #0c1929 49%, #0b1321 83%);
+    }
+    .radar::before {
+      position: absolute;
+      z-index: -1;
+      inset: 0;
+      content: "";
+      background-image: linear-gradient(#5b8b9e1b 1px, transparent 1px), linear-gradient(90deg, #5b8b9e1b 1px, transparent 1px);
+      background-position: center;
+      background-size: 24px 24px;
+      mask-image: radial-gradient(ellipse, black 36%, transparent 92%);
+    }
+    .radar-readout {
+      position: absolute;
+      left: 16px;
+      top: 15px;
+      font-size: .72rem;
+      color: #aac3ca;
+      line-height: 1.25;
+      display: grid;
+      gap: 5px;
+      pointer-events: none;
+    }
+    .radar-readout strong { font-size: 1.25rem; color: var(--mint); font-weight: 650; }
+    .legend {
+      position: absolute;
+      bottom: 14px;
+      right: 16px;
+      display: flex;
+      gap: 12px;
+      color: #b2c5d4;
+      font: .69rem var(--mono);
+    }
+    .legend span { display: flex; align-items: center; gap: 6px; }
+    .legend i { display: inline-block; height: 7px; width: 7px; border-radius: 50%; background: var(--lime); }
+    .legend .hls { background: var(--violet); }
+    .instrument {
+      position: relative;
+      width: min(100%, 325px);
+      aspect-ratio: 1;
+    }
+    .ring, .azimuth, .axis, .sweep, .radar-center, .signals { position: absolute; inset: 0; border-radius: 50%; }
+    .ring {
+      inset: 6%;
+      border: 1px solid #6eafaa8d;
+      background: repeating-radial-gradient(circle closest-side at center, transparent 0 calc(25% - 1px), #619f9b49 calc(25% - 1px) 25%);
+      box-shadow: 0 0 0 6px #4b8b842c, inset 0 0 36px #47ad8f1c, 0 0 35px #1b62563b;
+      overflow: hidden;
+    }
+    .azimuth {
+      inset: 2%;
+      background: repeating-conic-gradient(from 0deg, #739eaa80 0 .34deg, transparent .34deg 5deg);
+      mask-image: radial-gradient(circle closest-side, transparent 97%, #000 97.3% 99%, transparent 100%);
+    }
+    .axis {
+      background:
+        linear-gradient(90deg, transparent calc(50% - .5px), #75abaa6b calc(50% - .5px) calc(50% + .5px), transparent calc(50% + .5px)),
+        linear-gradient(transparent calc(50% - .5px), #75abaa6b calc(50% - .5px) calc(50% + .5px), transparent calc(50% + .5px)),
+        linear-gradient(45deg, transparent calc(50% - .5px), #75abaa31 calc(50% - .5px) calc(50% + .5px), transparent calc(50% + .5px)),
+        linear-gradient(-45deg, transparent calc(50% - .5px), #75abaa31 calc(50% - .5px) calc(50% + .5px), transparent calc(50% + .5px));
+    }
+    .sweep {
+      background: conic-gradient(from 0deg, #75ffc209 1deg, transparent 43deg 260deg, #66edb50a 276deg, #66edb53b 332deg, #88ffd375 359deg, #aaffdca0 360deg);
+      transform: rotate(43deg);
+      opacity: .88;
+      mask-image: radial-gradient(circle closest-side, #000 28%, #0009 100%);
+    }
+    .radar[data-phase="scanning"] .sweep { animation: sweep 2.85s linear infinite; opacity: 1; }
+    .radar[data-phase="idle"] .sweep { opacity: .13; }
+    @keyframes sweep { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
+    .radar-center {
+      inset: 48.5%;
+      background: var(--mint);
+      border: 2px solid #a9ffe3;
+      box-shadow: 0 0 0 4px #87ffe828, 0 0 19px 1px #87ffe867;
+    }
+    .signals { pointer-events: none; }
+    .signal {
+      pointer-events: auto;
+      position: absolute;
+      width: 44px;
+      height: 44px;
+      padding: 0;
+      border: 0;
+      border-radius: 50%;
+      top: var(--y);
+      left: var(--x);
+      translate: -50% -50%;
+      background: transparent;
+      color: var(--lime);
+      display: grid;
+      place-items: center;
+      animation: appear 300ms var(--ease) both;
+    }
+    .signal[data-kind="HLS"] { color: var(--violet); }
+    .signal-core {
+      display: block;
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: currentColor;
+      box-shadow: 0 0 0 5px color-mix(in srgb, currentColor 16%, transparent), 0 0 18px 2px currentColor;
+    }
+    .signal::before {
+      content: "";
+      position: absolute;
+      inset: 9px;
+      border-radius: 50%;
+      border: 1px solid currentColor;
+      opacity: .48;
+      transition: opacity 180ms var(--ease), transform 180ms var(--ease);
+    }
+    .signal[aria-pressed="true"]::before, .signal:hover::before { opacity: 1; transform: scale(1.2); }
+    .signal-label {
+      position: absolute;
+      top: 50%;
+      left: 39px;
+      translate: 0 -50%;
+      border-radius: 4px;
+      padding: 3px 5px;
+      border: 1px solid color-mix(in srgb, currentColor 58%, transparent);
+      background: #101925;
+      font: .67rem var(--mono);
+      white-space: nowrap;
+    }
+    .signal[aria-pressed="true"] .signal-label { color: #152016; background: var(--lime); border-color: var(--lime); }
+    .signal[data-kind="HLS"][aria-pressed="true"] .signal-label { background: var(--violet); border-color: var(--violet); }
+    @keyframes appear { from { opacity: 0; scale: .75; } to { opacity: 1; scale: 1; } }
+    .scan-steps {
+      list-style: none;
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      border-top: 1px solid var(--line);
+      margin: 0;
+      padding: 0 14px;
+    }
+    .scan-steps li {
+      min-height: 54px;
+      display: flex;
+      gap: 7px;
+      align-items: center;
+      justify-content: center;
+      color: var(--muted);
+      font-size: .77rem;
+      position: relative;
+    }
+    .scan-steps li + li::before { content: ""; position: absolute; left: 0; top: 15px; bottom: 15px; width: 1px; background: var(--line); }
+    .scan-steps .icon { width: 15px; height: 15px; }
+    .scan-steps [data-state="done"] .icon { color: var(--mint); }
+    .scan-steps [data-state="active"] { color: var(--lime); }
+
+    .results { display: flex; flex-direction: column; }
+    .count {
+      color: #c0cde2;
+      background: var(--panel-raised);
+      border: 1px solid #3c4d68;
+      border-radius: 5px;
+      padding: 3px 8px;
+      font-size: .74rem;
+      white-space: nowrap;
+    }
+    .candidate-list {
+      display: grid;
+      align-content: start;
+      gap: 8px;
+      padding: 13px;
+      flex: 1;
+    }
+    .candidate-list li:has(.candidate) { animation: arrive 230ms var(--ease) both; }
+    @keyframes arrive { from { opacity: 0; translate: 0 5px; } to { opacity: 1; translate: 0; } }
+    .candidate {
+      display: grid;
+      grid-template-columns: 36px minmax(0, 1fr) auto;
+      align-items: center;
+      gap: 11px;
+      min-height: 66px;
+      width: 100%;
+      padding: 7px 11px;
+      border-radius: 9px;
+      border: 1px solid #2c3a54;
+      background: #152034;
+      text-align: left;
+      color: var(--text);
+      transition: border-color 160ms var(--ease), background 160ms var(--ease);
+    }
+    .candidate:hover { border-color: #6c809e; }
+    .candidate[aria-pressed="true"] { border-color: #769365; background: #23352e; box-shadow: inset 3px 0 var(--lime); }
+    .candidate[data-kind="HLS"][aria-pressed="true"] { border-color: #8a78c4; background: #302a46; box-shadow: inset 3px 0 var(--violet); }
+    .candidate-number {
+      display: grid;
+      place-items: center;
+      width: 34px;
+      height: 34px;
+      color: var(--lime);
+      background: #26392c;
+      border: 1px solid #4b6550;
+      border-radius: 7px;
+      font-size: .78rem;
+    }
+    .candidate[data-kind="HLS"] .candidate-number { color: var(--violet); background: #302748; border-color: #635681; }
+    .candidate-main { min-width: 0; display: grid; gap: 3px; }
+    .candidate-title { font-weight: 650; font-size: .87rem; }
+    .candidate-address { font-size: .72rem; color: #b7c5d5; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .format {
+      align-self: center;
+      color: #ccf6a9;
+      border: 1px solid #465b4b;
+      padding: 3px 5px;
+      border-radius: 4px;
+      background: #1e3127;
+      font-size: .68rem;
+    }
+    [data-kind="HLS"] .format { color: #e0d7ff; background: #302746; border-color: #645487; }
+    .empty { padding: 28px 12px; color: var(--muted); font-size: .89rem; }
+    .selection {
+      border-top: 1px solid var(--line);
+      padding: 11px 13px;
+    }
+    .source-detail {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) 44px;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 9px;
+      padding-left: 10px;
+      border-radius: 7px;
+      background: var(--field);
+      border: 1px solid #34435d;
+      min-height: 44px;
+    }
+    .source-detail code {
+      font: .73rem/1.4 var(--mono);
+      color: #c2d0e1;
+      overflow-wrap: anywhere;
+      padding-block: 5px;
+    }
+    .source-detail .button { border: 0; background: transparent; color: var(--muted); }
+    .selection-action { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+    .selection-note { color: var(--muted); font-size: .75rem; }
+
+    .queue { margin-top: 17px; }
+    .queue .panel-head { min-height: 61px; flex-wrap: wrap; }
+    .panel-tools { gap: 5px; }
+    .filter {
+      min-height: 44px;
+      padding-inline: 11px;
+      border: 1px solid transparent;
+      background: transparent;
+      color: var(--muted);
+      border-radius: 7px;
+      font-size: .77rem;
+      white-space: nowrap;
+    }
+    .filter:hover { color: var(--text); }
+    .filter[aria-pressed="true"] { background: #253349; color: var(--text); border-color: #435676; }
+    .queue-row {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) minmax(0, 1.12fr) minmax(96px, auto);
+      align-items: center;
+      gap: 20px;
+      padding: 12px 19px;
+      min-height: 74px;
+      border-top: 1px solid #253249;
+    }
+    .queue-row:first-child { border-top: 0; }
+    .queue-row:focus { outline-offset: -3px; }
+    .queue-file {
+      display: flex;
+      align-items: center;
+      gap: 11px;
+      min-width: 0;
+    }
+    .file-icon {
+      display: grid;
+      place-items: center;
+      width: 38px;
+      height: 38px;
+      border: 1px solid #415673;
+      border-radius: 8px;
+      background: #1a2940;
+      color: #bbd2ed;
+      flex: none;
+    }
+    .file-text { min-width: 0; overflow-wrap: anywhere; }
+    .file-title { display: block; font-size: .85rem; font-weight: 650; }
+    .file-kind { color: var(--muted); font-size: .72rem; }
+    .transfer { min-width: 0; }
+    .transfer-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      gap: 6px 10px;
+      flex-wrap: wrap;
+      font-size: .74rem;
+      margin-bottom: 6px;
+    }
+    .transfer-status { color: #d8e4f3; font-weight: 640; }
+    .queue-row[data-state="saved"] .transfer-status { color: var(--mint); }
+    .transfer-value { color: var(--lime); font-size: .84rem; }
+    .progress {
+      height: 6px;
+      background: #334159;
+      border-radius: 5px;
+      position: relative;
+      overflow: hidden;
+    }
+    .progress-fill {
+      position: absolute;
+      inset: 0;
+      border-radius: inherit;
+      transform-origin: left;
+      transform: scaleX(var(--fraction, 0));
+      background: linear-gradient(90deg, #6ed9ab, var(--lime));
+      transition: transform 240ms linear;
+    }
+    .queue-row[data-state="paused"] .progress-fill { background: #a8adcb; }
+    .queue-row[data-state="saved"] .progress-fill { background: #588e82; }
+    .queue-row[data-state="merging"] .progress-fill {
+      background: linear-gradient(90deg, transparent, var(--violet), transparent);
+      width: 45%;
+      animation: merge 1.2s linear infinite;
+    }
+    @keyframes merge { from { transform: translateX(-100%); } to { transform: translateX(240%); } }
+    .transfer-meta { margin-top: 5px; color: var(--muted); font-size: .68rem; }
+    .queue-action { text-align: right; }
+    .queue-action .button { font-size: .77rem; padding-inline: 10px; }
+    .queue-action .button .icon { width: 15px; height: 15px; }
+    .destination {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      margin-top: 11px;
+      color: var(--muted);
+      font-size: .72rem;
+      overflow-wrap: anywhere;
+    }
+    .destination .icon { width: 15px; height: 15px; }
+
+    dialog {
+      width: min(480px, 100% - 32px);
+      padding: 20px;
+      background: #172238;
+      color: var(--text);
+      border: 1px solid #526886;
+      border-radius: var(--radius);
+      box-shadow: 0 18px 60px #0009;
+    }
+    dialog::backdrop { background: #050a15bf; backdrop-filter: blur(5px); }
+    .dialog-head, .dialog-actions { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+    .dialog-head h2 { font-size: 1.14rem; }
+    .dialog-file { margin: 15px 0 2px; font-weight: 700; overflow-wrap: anywhere; }
+    .dialog-meta { color: var(--muted); display: block; font-size: .82rem; }
+    .dialog-path {
+      margin: 14px 0;
+      background: var(--field);
+      padding: 10px;
+      border: 1px solid var(--line);
+      border-radius: 7px;
+      font: .77rem/1.5 var(--mono);
+      overflow-wrap: anywhere;
+    }
+    .dialog-actions { justify-content: flex-end; }
+    .feedback {
+      position: fixed;
+      right: max(16px, calc((100vw - 1336px) / 2));
+      bottom: 16px;
+      z-index: 3;
+      margin: 0;
+      max-width: min(380px, 100vw - 32px);
+      padding: 9px 13px;
+      border: 1px solid #587e69;
+      border-radius: 7px;
+      background: #1a332d;
+      color: #d7f6e7;
+      font-size: .82rem;
+      pointer-events: none;
+    }
+    .feedback:empty { padding: 0; border: 0; }
+    @media (max-width: 1020px) {
+      .wrap { width: min(100% - 44px, 1336px); }
+      .workspace { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+      .radar-readout { left: 12px; top: 12px; }
+      .legend { right: 11px; bottom: 10px; }
+      .flow { display: none; }
+    }
+    @media (max-width: 760px) {
+      .wrap { width: calc(100% - 30px); }
+      .workspace { grid-template-columns: minmax(0, 1fr); gap: 12px; }
+      main { padding-top: 24px; }
+      .source-form { grid-template-columns: minmax(0, 1fr) auto; gap: 8px; padding: 10px; }
+      .source-form label { grid-column: 1 / -1; }
+      .field { padding: 0 8px; gap: 6px; }
+      .field input { font-size: 1rem; }
+      .error { grid-column: 1 / -1; }
+      .top-actions { gap: 9px; }
+      .brand-name, .header-link .icon { display: none; }
+      .topbar .wrap { min-height: 57px; }
+      .panel-head { min-height: 58px; padding: 8px 12px; }
+      .selection { min-height: 109px; }
+      .queue-row { grid-template-columns: minmax(0, 1fr) auto; gap: 8px 12px; padding: 10px 12px 13px; }
+      .transfer { grid-column: 1 / -1; grid-row: 2; }
+      .queue-action { grid-column: 2; grid-row: 1; }
+    }
+    @media (max-width: 410px) {
+      .radar { min-height: 300px; padding: 8px 13px; }
+      .radar-readout { font-size: .67rem; }
+      .radar-readout strong { font-size: 1rem; }
+      .legend { gap: 6px; }
+      .candidate-list { padding: 9px; }
+      .candidate { column-gap: 8px; }
+      .candidate-title { font-size: .81rem; }
+      .selection-action { flex-wrap: wrap; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after { animation: none !important; transition: none !important; scroll-behavior: auto !important; }
+      .queue-row[data-state="merging"] .progress-fill { transform: translateX(60%); }
+    }
+    @media print {
+      body { print-color-adjust: exact; -webkit-print-color-adjust: exact; }
+    }
+  </style>
+</head>
+<body>
+  <svg width="0" height="0" aria-hidden="true" style="position:absolute">
+    <symbol id="i-radar" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M16.75 8.3a6 6 0 1 1-5-2.3M12 12l6.3-6.3"/><circle cx="12" cy="12" r="1.25"/></symbol>
+    <symbol id="i-download" viewBox="0 0 24 24"><path d="M12 3v12m-4-4 4 4 4-4M5 17v3h14v-3"/></symbol>
+    <symbol id="i-link" viewBox="0 0 24 24"><path d="m10 13 4-4M8.4 15.6l-1.1 1.1a3.5 3.5 0 0 1-5-5l4-4a3.5 3.5 0 0 1 5 0m4.3.7 1.1-1.1a3.5 3.5 0 0 1 5 5l-4 4a3.5 3.5 0 0 1-5 0" transform="translate(0 1)"/></symbol>
+    <symbol id="i-chevron" viewBox="0 0 24 24"><path d="m9 5 7 7-7 7"/></symbol>
+    <symbol id="i-capture" viewBox="0 0 24 24"><path d="M7 4H4v3m13-3h3v3M4 17v3h3m13-3v3h-3"/><path d="M4 12h4l2-4 3 8 2-4h5"/></symbol>
+    <symbol id="i-check" viewBox="0 0 24 24"><path d="m5 12 4 4 10-10"/></symbol>
+    <symbol id="i-circle" viewBox="0 0 24 24"><circle cx="12" cy="12" r="7"/></symbol>
+    <symbol id="i-copy" viewBox="0 0 24 24"><rect x="8" y="8" width="12" height="12" rx="2"/><path d="M15 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v7a2 2 0 0 0 2 2h2"/></symbol>
+    <symbol id="i-video" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m10 9 5 3-5 3z"/></symbol>
+    <symbol id="i-folder" viewBox="0 0 24 24"><path d="M3 7a2 2 0 0 1 2-2h5l2 2h7a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></symbol>
+    <symbol id="i-pause" viewBox="0 0 24 24"><path d="M9 5v14m6-14v14"/></symbol>
+    <symbol id="i-play" viewBox="0 0 24 24"><path d="m8 5 11 7-11 7z"/></symbol>
+    <symbol id="i-close" viewBox="0 0 24 24"><path d="m6 6 12 12m0-12L6 18"/></symbol>
+  </svg>
+  <a class="skip" href="#main">跳到主要内容</a>
+  <header class="topbar">
+    <div class="wrap">
+      <div class="brand">
+        <span class="mark"><svg class="icon" aria-hidden="true"><use href="#i-radar"/></svg></span>
+        <span class="wordmark numeric">FNMVDL</span>
+        <span class="brand-name muted">视频下载</span>
+      </div>
+      <div class="top-actions">
+        <span class="demo-tag">模拟演示</span>
+        <a class="header-link" href="#queue"><svg class="icon" aria-hidden="true"><use href="#i-download"/></svg>下载队列</a>
+      </div>
+    </div>
+  </header>
+  <main class="wrap" id="main">
+    <div class="intro">
+      <div>
+        <h1>视频嗅探工作台</h1>
+        <p>捕获网页播放请求中的 MP4 和 m3u8，选择需要下载的视频。</p>
+      </div>
+      <p class="flow" aria-label="操作流程">
+        <span data-stage="scan">嗅探</span><svg class="icon" aria-hidden="true"><use href="#i-chevron"/></svg>
+        <span data-stage="select">选择视频</span><svg class="icon" aria-hidden="true"><use href="#i-chevron"/></svg>
+        <span data-stage="save">保存到 NAS</span>
+      </p>
+    </div>
+    <form class="source-form" id="source-form" novalidate>
+      <label for="source-url">网页或视频地址</label>
+      <div class="field">
+        <svg class="icon" aria-hidden="true"><use href="#i-link"/></svg>
+        <input name="url" id="source-url" type="url" autocomplete="off" spellcheck="false"
+          aria-describedby="url-error" value="https://media.example/watch/coastline"
+          placeholder="https://example.com/watch">
+      </div>
+      <button class="button primary" id="scan-button" type="submit"><svg class="icon" aria-hidden="true"><use href="#i-radar"/></svg><span id="scan-action">开始嗅探</span></button>
+      <p class="error" id="url-error" role="alert" hidden></p>
+    </form>
+    <div class="workspace">
+      <section class="panel" aria-labelledby="radar-title">
+        <div class="panel-head">
+          <div class="section-name"><svg class="icon" aria-hidden="true"><use href="#i-radar"/></svg><h2 id="radar-title">嗅探雷达</h2></div>
+          <span class="panel-state" id="radar-state" role="status" aria-atomic="true"><i class="status-dot" aria-hidden="true"></i><span id="radar-label">嗅探完成</span></span>
+        </div>
+        <div class="radar" id="radar" data-phase="complete">
+          <div class="radar-readout" aria-hidden="true"><span>已捕获</span><strong class="numeric" id="radar-count">03</strong></div>
+          <div class="instrument">
+            <div class="azimuth" aria-hidden="true"></div>
+            <div class="ring" aria-hidden="true"><div class="axis"></div><div class="sweep"></div><div class="radar-center"></div></div>
+            <div class="signals" id="signals" role="group" aria-label="雷达上的视频地址"></div>
+          </div>
+          <div class="legend" aria-hidden="true"><span><i></i>MP4</span><span><i class="hls"></i>m3u8</span></div>
+        </div>
+        <ol class="scan-steps" id="scan-steps">
+          <li><svg class="icon" aria-hidden="true"><use href="#i-check"/></svg>打开网页</li>
+          <li><svg class="icon" aria-hidden="true"><use href="#i-check"/></svg>尝试播放</li>
+          <li><svg class="icon" aria-hidden="true"><use href="#i-check"/></svg>捕获请求</li>
+        </ol>
+      </section>
+      <section class="panel results" aria-labelledby="results-title">
+        <div class="panel-head">
+          <div class="section-name"><svg class="icon" aria-hidden="true"><use href="#i-capture"/></svg><h2 id="results-title">捕获结果</h2></div>
+          <span class="count" id="result-count" role="status" aria-atomic="true">3 个地址</span>
+        </div>
+        <ul class="candidate-list" id="candidates" role="list" aria-label="捕获的媒体地址"></ul>
+        <div class="selection">
+          <div class="source-detail" id="source-detail">
+            <code id="media-address"></code>
+            <button class="button icon-button" type="button" id="copy-address" aria-label="复制媒体地址" title="复制媒体地址"><svg class="icon" aria-hidden="true"><use href="#i-copy"/></svg></button>
+          </div>
+          <div class="selection-action">
+            <p class="selection-note" id="selection-note"></p>
+            <button class="button secondary" type="button" id="queue-selected"><svg class="icon" aria-hidden="true"><use href="#i-download"/></svg><span id="queue-selected-label">下载所选视频</span></button>
+          </div>
+        </div>
+      </section>
+    </div>
+    <section class="panel queue" id="queue" aria-labelledby="queue-title">
+      <div class="panel-head">
+        <div class="section-name"><svg class="icon" aria-hidden="true"><use href="#i-download"/></svg><h2 id="queue-title">下载队列</h2></div>
+        <div class="panel-tools" role="group" aria-label="按任务状态筛选">
+          <button class="filter" type="button" data-filter="all" aria-pressed="true">全部</button>
+          <button class="filter" type="button" data-filter="pending" aria-pressed="false">未完成</button>
+          <button class="filter" type="button" data-filter="saved" aria-pressed="false">已完成</button>
+        </div>
+      </div>
+      <ul class="queue-list" id="queue-list" role="list" aria-label="下载任务"></ul>
+    </section>
+    <p class="destination"><svg class="icon" aria-hidden="true"><use href="#i-folder"/></svg>保存目录 <code class="numeric">fnmvdl/downloads</code></p>
+  </main>
+  <p class="feedback" id="feedback" role="status" aria-atomic="true"></p>
+  <dialog id="file-dialog" aria-labelledby="file-dialog-title">
+    <div class="dialog-head">
+      <h2 id="file-dialog-title">文件详情</h2>
+      <button class="button icon-button" type="button" id="close-dialog" autofocus aria-label="关闭文件详情"><svg class="icon" aria-hidden="true"><use href="#i-close"/></svg></button>
+    </div>
+    <p class="dialog-file numeric" id="dialog-file"></p>
+    <span class="dialog-meta" id="dialog-meta"></span>
+    <p class="dialog-path" id="dialog-path"></p>
+    <div class="dialog-actions"><button class="button secondary" type="button" id="copy-path"><svg class="icon" aria-hidden="true"><use href="#i-copy"/></svg>复制保存路径</button></div>
+  </dialog>
+  <script>
+    "use strict";
+    const byId = (id) => document.getElementById(id);
+    const icon = (name) => `<svg class="icon" aria-hidden="true"><use href="#i-${name}"/></svg>`;
+    const reduced = matchMedia("(prefers-reduced-motion: reduce)");
+    const directory = "fnmvdl/downloads";
+    const samples = [
+      { id: "01", kind: "MP4", title: "海岸线航拍 · 4K", path: "/coastline/2160p.mp4", name: "coastline-2160p.mp4", total: 284.6, x: 71, y: 31, meta: "4K · 284.6 MB" },
+      { id: "02", kind: "HLS", title: "海岸线航拍 · HLS 点播", path: "/coastline/master.m3u8", name: "coastline-hls.mp4", total: 72, size: 196.4, x: 33, y: 65, meta: "72 个分片 · 下载后合并为 MP4" },
+      { id: "03", kind: "MP4", title: "海岸线预览", path: "/coastline/preview.mp4", name: "coastline-preview.mp4", total: 18.8, x: 71, y: 70, meta: "720p · 18.8 MB" },
+    ];
+    const sampleMedia = () => samples.map((item) => ({ ...item, url: "https://cdn.media.example" + item.path }));
+    const jobs = [
+      { id: "demo-active", name: "north-shore-1080p.mp4", kind: "MP4", total: 248, done: 158.7, rate: 3.8, state: "downloading" },
+      { id: "demo-saved", name: "fjord-preview.mp4", kind: "MP4", total: 38.2, done: 38.2, state: "saved" },
+    ];
+    let displayed = sampleMedia();
+    let selected = displayed[0];
+    let phase = "complete";
+    let step = 3;
+    let filter = "all";
+    let scanTimers = [];
+    let toastTimer;
+    let dialogJob;
+    let lastTick = performance.now();
+    const jobRows = new Map();
+    const formatMB = (number) => number.toFixed(1) + " MB";
+    const scanning = () => phase === "scanning";
+    const existingJob = (item) => item && jobs.find((job) => job.url === item.url);
+
+    function notify(message) {
+      clearTimeout(toastTimer);
+      byId("feedback").textContent = message;
+      toastTimer = setTimeout(() => { byId("feedback").textContent = ""; }, 3500);
+    }
+
+    function showJourney(stage) {
+      document.querySelectorAll(".flow [data-stage]").forEach((item) => {
+        if (item.dataset.stage === stage) item.setAttribute("aria-current", "step");
+        else item.removeAttribute("aria-current");
+      });
+    }
+
+    function renderScan() {
+      byId("radar").dataset.phase = phase;
+      byId("radar-count").textContent = String(displayed.length).padStart(2, "0");
+      byId("radar-state").dataset.tone = ["idle", "stopped"].includes(phase) ? "idle" : "active";
+      byId("radar-label").textContent = scanning()
+        ? ["打开网页中", "正在尝试播放", "正在捕获请求"][step]
+        : phase === "complete" ? "嗅探完成" : phase === "stopped" ? "嗅探已停止" : "等待嗅探";
+      byId("scan-action").textContent = scanning() ? "停止嗅探" : "开始嗅探";
+      byId("scan-button").classList.toggle("primary", !scanning());
+      byId("source-url").readOnly = scanning();
+      byId("result-count").textContent = displayed.length + " 个地址";
+      Array.from(byId("scan-steps").children).forEach((row, index) => {
+        row.dataset.state = index < step ? "done" : index === step && scanning() ? "active" : "pending";
+        row.toggleAttribute("aria-current", row.dataset.state === "active");
+        if (row.dataset.state === "active") row.setAttribute("aria-current", "step");
+        row.querySelector("use").setAttribute("href", "#i-" + (row.dataset.state === "done" ? "check" : "circle"));
+      });
+    }
+
+    function addCandidate(item) {
+      const point = document.createElement("button");
+      point.type = "button";
+      point.className = "signal";
+      point.dataset.id = item.id;
+      point.dataset.kind = item.kind;
+      point.style.setProperty("--x", item.x + "%");
+      point.style.setProperty("--y", item.y + "%");
+      point.setAttribute("aria-label", item.id + " " + item.title);
+      point.innerHTML = '<span class="signal-core" aria-hidden="true"></span><span class="signal-label" aria-hidden="true"></span>';
+      point.querySelector(".signal-label").textContent = item.id + " · " + (item.kind === "HLS" ? "m3u8" : "MP4");
+      point.addEventListener("click", () => choose(item));
+      byId("signals").append(point);
+
+      const line = document.createElement("li");
+      const option = document.createElement("button");
+      option.type = "button";
+      option.className = "candidate";
+      option.dataset.id = item.id;
+      option.dataset.kind = item.kind;
+      option.innerHTML = '<span class="candidate-number numeric"></span><span class="candidate-main"><span class="candidate-title"></span><span class="candidate-address numeric"></span></span><span class="format numeric"></span>';
+      option.querySelector(".candidate-number").textContent = item.id;
+      option.querySelector(".candidate-title").textContent = item.title;
+      option.querySelector(".candidate-address").textContent = new URL(item.url).host + item.path;
+      option.querySelector(".format").textContent = item.kind === "HLS" ? "m3u8" : "MP4";
+      option.addEventListener("click", () => choose(item));
+      line.append(option);
+      byId("candidates").append(line);
+    }
+
+    function emptyResults(text) {
+      byId("signals").replaceChildren();
+      const empty = document.createElement("li");
+      empty.className = "empty";
+      empty.textContent = text;
+      byId("candidates").replaceChildren(empty);
+    }
+
+    function choose(item) {
+      selected = item;
+      document.querySelectorAll(".candidate, .signal").forEach((element) => {
+        element.setAttribute("aria-pressed", String(element.dataset.id === selected?.id));
+      });
+      byId("source-detail").hidden = !item;
+      byId("media-address").textContent = item?.url || "";
+      const previous = existingJob(item);
+      byId("selection-note").textContent = item ? "浏览器请求 · " + item.meta : "选中雷达亮点或列表中的视频";
+      byId("queue-selected").disabled = !item || scanning();
+      byId("queue-selected-label").textContent = previous ? "查看任务" : "下载所选视频";
+      showJourney(item && !scanning() ? "select" : "scan");
+    }
+
+    function after(delay, action) {
+      scanTimers.push(setTimeout(action, reduced.matches ? Math.min(delay, 700) : delay));
+    }
+
+    byId("source-form").addEventListener("submit", (event) => {
+      event.preventDefault();
+      if (scanning()) {
+        scanTimers.forEach(clearTimeout);
+        scanTimers = [];
+        phase = "stopped";
+        if (!displayed.length) emptyResults("本次嗅探已停止。");
+        renderScan();
+        choose(selected);
+        notify("已停止嗅探");
+        return;
+      }
+      let target;
+      try { target = new URL(byId("source-url").value.trim()); } catch { /* Report inline below. */ }
+      if (!target || !["http:", "https:"].includes(target.protocol)) {
+        byId("url-error").textContent = "请输入以 http:// 或 https:// 开头的完整地址。";
+        byId("url-error").hidden = false;
+        byId("source-url").setAttribute("aria-invalid", "true");
+        byId("source-url").focus();
+        return;
+      }
+      byId("url-error").hidden = true;
+      byId("source-url").removeAttribute("aria-invalid");
+      phase = "scanning";
+      step = 0;
+      displayed = [];
+      emptyResults("正在等待播放器发出媒体请求…");
+      choose(null);
+      renderScan();
+
+      const noMatches = target.pathname.endsWith("/empty");
+      const direct = /\.(mp4|m3u8)$/i.test(target.pathname);
+      const possible = sampleMedia();
+      if (direct) {
+        const match = possible.find((item) => item.kind === (/\.m3u8$/i.test(target.pathname) ? "HLS" : "MP4"));
+        match.title = "媒体直链";
+        match.url = target.href;
+        match.path = target.pathname;
+        match.name = target.pathname.split("/").pop().replace(/\.m3u8$/i, ".mp4");
+        possible.splice(0, possible.length, match);
+      }
+      after(630, () => { step = 1; renderScan(); });
+      after(1310, () => { step = 2; renderScan(); });
+      if (!noMatches) {
+        for (const [index, item] of possible.entries()) {
+          after([1670, 2250, 2800][index], () => {
+            if (!displayed.length) byId("candidates").replaceChildren();
+            displayed.push(item);
+            addCandidate(item);
+            choose(selected ?? item);
+            renderScan();
+          });
+        }
+      }
+      after(3380, () => {
+        phase = "complete";
+        step = 3;
+        scanTimers = [];
+        if (!displayed.length) emptyResults("没有捕获到视频。可重新嗅探，或输入媒体直链。");
+        renderScan();
+        choose(selected);
+      });
+    });
+
+    byId("source-url").addEventListener("input", () => {
+      byId("source-url").removeAttribute("aria-invalid");
+      byId("url-error").hidden = true;
+    });
+
+    async function copy(value) {
+      try {
+        await navigator.clipboard.writeText(value);
+        notify("已复制");
+      } catch {
+        const field = document.createElement("textarea");
+        field.value = value;
+        field.readOnly = true;
+        field.style.cssText = "position:fixed;bottom:0;left:0;opacity:0";
+        (byId("file-dialog").open ? byId("file-dialog") : document.body).append(field);
+        const previous = document.activeElement;
+        field.select();
+        let copied = false;
+        try { copied = document.execCommand("copy"); } catch { /* Keep the text available for manual selection. */ }
+        field.remove();
+        previous?.focus();
+        notify(copied ? "已复制" : "可以直接选中文本进行复制");
+      }
+    }
+
+    byId("copy-address").addEventListener("click", () => { if (selected) copy(selected.url); });
+    byId("copy-path").addEventListener("click", () => { if (dialogJob) copy(directory + "/" + dialogJob.name); });
+    byId("close-dialog").addEventListener("click", () => byId("file-dialog").close());
+
+    function showFile(job) {
+      showJourney("save");
+      dialogJob = job;
+      byId("dialog-file").textContent = job.name;
+      byId("dialog-meta").textContent = "已保存 · " + formatMB(job.size || job.total);
+      byId("dialog-path").textContent = directory + "/" + job.name;
+      byId("file-dialog").showModal();
+    }
+
+    function startNext() {
+      if (jobs.some((job) => ["downloading", "merging"].includes(job.state))) return;
+      const next = jobs.find((job) => job.state === "queued");
+      if (next) next.state = "downloading";
+    }
+
+    function showJob(job) {
+      showJourney("save");
+      filter = "all";
+      renderQueue();
+      const row = jobRows.get(job.id);
+      row.focus({ preventScroll: true });
+      row.scrollIntoView({ block: "nearest", behavior: reduced.matches ? "instant" : "smooth" });
+    }
+
+    byId("queue-selected").addEventListener("click", () => {
+      if (!selected || scanning()) return;
+      const previous = existingJob(selected);
+      if (previous) {
+        showJob(previous);
+        return;
+      }
+      const job = { ...selected, id: "job-" + (jobs.length + 1), done: 0, rate: selected.kind === "HLS" ? 10.5 : Math.max(3.1, selected.total / 15), state: "queued" };
+      jobs.push(job);
+      startNext();
+      choose(selected);
+      showJob(job);
+      notify("已将 " + job.name + " 加入下载队列");
+    });
+
+    function jobAction(job) {
+      if (job.state === "saved") {
+        showFile(job);
+        return;
+      }
+      if (job.state === "downloading") job.state = "paused";
+      else if (job.state === "paused") job.state = "queued";
+      startNext();
+      renderQueue();
+      jobRows.get(job.id)?.querySelector("button")?.focus({ preventScroll: true });
+    }
+
+    function renderQueue() {
+      const counts = { all: jobs.length, saved: jobs.filter((job) => job.state === "saved").length };
+      counts.pending = counts.all - counts.saved;
+      const names = { all: "全部", pending: "未完成", saved: "已完成" };
+      document.querySelectorAll(".filter").forEach((button) => {
+        const key = button.dataset.filter;
+        button.setAttribute("aria-pressed", String(key === filter));
+        button.textContent = names[key] + " " + counts[key];
+      });
+      const visible = jobs.filter((job) => filter === "all" || (filter === "saved") === (job.state === "saved"));
+      jobRows.clear();
+      const list = byId("queue-list");
+      list.replaceChildren();
+      if (!visible.length) {
+        const empty = document.createElement("li");
+        empty.className = "empty";
+        empty.textContent = filter === "saved" ? "还没有已完成的下载。" : "没有等待处理的任务。";
+        list.append(empty);
+        return;
+      }
+      for (const job of visible) {
+        const row = document.createElement("li");
+        row.className = "queue-row";
+        row.tabIndex = -1;
+        row.dataset.state = job.state;
+        const actions = {
+          downloading: ["pause", "暂停"], paused: ["play", "继续"], saved: ["folder", "查看文件"],
+        };
+        row.innerHTML = `
+          <div class="queue-file">
+            <span class="file-icon">${icon("video")}</span>
+            <div class="file-text"><span class="file-title numeric"></span><span class="file-kind"></span></div>
+          </div>
+          <div class="transfer">
+            <div class="transfer-top"><span class="transfer-status"></span><span class="transfer-value numeric"></span></div>
+            <div class="progress" role="progressbar"><div class="progress-fill"></div></div>
+            <p class="transfer-meta numeric"></p>
+          </div>
+          <div class="queue-action"></div>`;
+        row.querySelector(".file-title").textContent = job.name;
+        row.querySelector(".file-kind").textContent = job.kind === "HLS" ? "m3u8 → MP4" : "MP4";
+        row.querySelector(".progress").setAttribute("aria-label", job.name + " 下载进度");
+        const action = actions[job.state];
+        if (action) {
+          const button = document.createElement("button");
+          button.type = "button";
+          button.className = "button";
+          button.innerHTML = icon(action[0]) + action[1];
+          button.setAttribute("aria-label", action[1] + " " + job.name);
+          button.addEventListener("click", () => jobAction(job));
+          row.querySelector(".queue-action").append(button);
+        }
+        jobRows.set(job.id, row);
+        list.append(row);
+        updateJob(job);
+      }
+    }
+
+    function updateJob(job) {
+      const row = jobRows.get(job.id);
+      if (!row) return;
+      const percentage = Math.floor(job.done / job.total * 100);
+      const states = { queued: "等待下载", downloading: "下载中", paused: "已暂停", merging: "合并分片", saved: "已保存" };
+      const track = row.querySelector(".progress");
+      track.style.setProperty("--fraction", job.done / job.total);
+      if (job.state === "merging") track.removeAttribute("aria-valuenow");
+      else track.setAttribute("aria-valuenow", percentage);
+      row.querySelector(".transfer-status").textContent = states[job.state];
+      row.querySelector(".transfer-value").textContent = job.state === "merging" ? "" : percentage + "%";
+      track.setAttribute("aria-valuetext", states[job.state] + (job.state === "merging" ? "" : " " + percentage + "%"));
+      const downloaded = job.kind === "HLS" ? Math.floor(job.done) + " / " + job.total + " 分片" : formatMB(job.done) + " / " + formatMB(job.total);
+      row.querySelector(".transfer-meta").textContent = job.state === "saved"
+        ? formatMB(job.size || job.total)
+        : downloaded + (job.state === "downloading" ? " · " + job.rate.toFixed(1) + (job.kind === "HLS" ? " 分片/s" : " MB/s") : "");
+    }
+
+    document.querySelectorAll(".filter").forEach((button) => button.addEventListener("click", () => {
+      filter = button.dataset.filter;
+      renderQueue();
+    }));
+
+    setInterval(() => {
+      const now = performance.now();
+      const delta = Math.min(.4, (now - lastTick) / 1000);
+      lastTick = now;
+      if (document.hidden) return;
+      const active = jobs.find((job) => ["downloading", "merging"].includes(job.state));
+      if (!active) return;
+      if (active.state === "downloading") {
+        active.done = Math.min(active.total, active.done + active.rate * delta);
+        if (active.done < active.total) {
+          updateJob(active);
+          return;
+        }
+        if (active.kind === "HLS") {
+          active.state = "merging";
+          active.mergedAt = now + (reduced.matches ? 350 : 2100);
+          renderQueue();
+          return;
+        }
+      } else if (now < active.mergedAt) {
+        return;
+      }
+      active.state = "saved";
+      startNext();
+      renderQueue();
+      notify("已保存 " + active.name);
+    }, 200);
+
+    displayed.forEach(addCandidate);
+    choose(selected);
+    renderScan();
+    renderQueue();
+  </script>
+</body>
+</html>

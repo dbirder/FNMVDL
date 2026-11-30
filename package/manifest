@@ -1,0 +1,12 @@
+appname=fnmvdl
+version=0.5.2
+display_name=视频嗅探下载器
+desc=为飞牛 fnOS 嗅探网页播放请求中的 MP4 和 m3u8，将选中的视频保存到 NAS。支持下载队列、历史管理和手机浏览器访问。
+source=thirdparty
+platform=x86
+maintainer=dbirder
+desktop_uidir=ui
+desktop_applaunchname=fnmvdl.main
+ctl_stop=true
+checkport=false
+os_min_version=1.1.3100

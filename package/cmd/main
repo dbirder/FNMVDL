@@ -1,0 +1,91 @@
+#!/bin/bash
+set -u
+
+program="$TRIM_APPDEST/bin/fnmvdl"
+socket="$TRIM_APPDEST/app.sock"
+pid_file="$TRIM_PKGVAR/fnmvdl.pid"
+log_file="$TRIM_PKGVAR/fnmvdl.log"
+
+fail() {
+    if [[ -n ${TRIM_TEMP_LOGFILE:-} ]]; then
+        printf '%s\n' "$1" > "$TRIM_TEMP_LOGFILE"
+    fi
+    printf '%s\n' "$1" >&2
+    exit 1
+}
+
+read_pid() {
+    pid=""
+    [[ -r $pid_file ]] && IFS= read -r pid < "$pid_file"
+    [[ $pid =~ ^[1-9][0-9]*$ ]]
+}
+
+same_process() {
+    [[ -n $pid && $program -ef /proc/$pid/exe ]]
+}
+
+exec 9>"$TRIM_PKGVAR/fnmvdl.lock" || fail "无法打开视频下载服务的状态目录。"
+flock -w 20 9 || fail "视频下载服务正在执行其他操作，请稍后重试。"
+
+case "${1:-}" in
+    start)
+        if read_pid && same_process; then
+            [[ -S $socket ]] && exit 0
+            fail "视频下载服务已启动，但飞牛网关尚不可用。"
+        fi
+
+        shares=${TRIM_DATA_SHARE_PATHS:-}
+        downloads=${shares%%:*}
+        [[ -d $downloads && -w $downloads ]] || fail "应用下载目录不可写，请检查应用共享目录。"
+        rm -f -- "$socket" "$pid_file" || fail "无法清理视频下载服务的旧状态。"
+
+        nohup "$program" -socket "$socket" -downloads "$downloads" \
+            -history "$TRIM_PKGVAR/download-history.json" \
+            -ffmpeg "$TRIM_APPDEST/bin/ffmpeg" -yt-dlp "$TRIM_APPDEST/bin/yt-dlp" \
+            -browser "$TRIM_APPDEST/browser/chrome" \
+            >> "$log_file" 2>&1 < /dev/null 9>&- &
+        pid=$!
+        if ! printf '%s\n' "$pid" > "$pid_file"; then
+            kill -TERM "$pid" 2>/dev/null
+            fail "无法记录视频下载服务进程。"
+        fi
+        for _ in {1..50}; do
+            if same_process && [[ -S $socket ]]; then
+                exit 0
+            fi
+            kill -0 "$pid" 2>/dev/null || break
+            sleep 0.1
+        done
+        if same_process; then
+            kill -TERM "$pid" 2>/dev/null
+        fi
+        fail "视频下载服务启动失败。请检查应用运行日志。"
+        ;;
+    stop)
+        if read_pid && same_process; then
+            kill -TERM "$pid" 2>/dev/null
+            for _ in {1..50}; do
+                same_process || break
+                sleep 0.1
+            done
+            if same_process; then
+                kill -KILL "$pid" 2>/dev/null || fail "无法停止视频下载进程。"
+                for _ in {1..10}; do
+                    same_process || break
+                    sleep 0.1
+                done
+            fi
+            same_process && fail "视频下载进程仍在退出，请稍后重试。"
+        fi
+        rm -f -- "$socket" "$pid_file" || fail "无法清理视频下载服务的状态文件。"
+        ;;
+    status)
+        if read_pid && same_process && [[ -S $socket ]]; then
+            exit 0
+        fi
+        exit 3
+        ;;
+    *)
+        fail "未知的应用操作。"
+        ;;
+esac

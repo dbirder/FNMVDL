@@ -1,0 +1,14 @@
+{
+  ".url": {
+    "fnmvdl.main": {
+      "title": "视频嗅探下载器",
+      "icon": "images/icon_{0}.png",
+      "type": "iframe",
+      "protocol": "",
+      "gatewayPrefix": "/app/fnmvdl",
+      "gatewaySocket": "app.sock",
+      "url": "/app/fnmvdl/",
+      "allUsers": false
+    }
+  }
+}
